@@ -65,7 +65,7 @@ jobs:
 
       - name: Baseline A only (B reverted)
         run: |
-          git show a418b99:sw/source/core/layout/tabfrm.cxx > sw/source/core/layout/tabfrm.cxx
+          git show 94052c17befada5b1262fa5140b4d9aef1a3694d:sw/source/core/layout/tabfrm.cxx > sw/source/core/layout/tabfrm.cxx
           make -j$(nproc)
 
       - name: Convert with A only
