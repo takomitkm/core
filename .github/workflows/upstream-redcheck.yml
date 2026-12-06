@@ -1,0 +1,92 @@
+name: upstream master red check (no patch)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upstream-red:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout pristine upstream master (no fix, no probe)
+        uses: actions/checkout@v4
+        with:
+          repository: LibreOffice/core
+          ref: master
+          fetch-depth: 1
+
+      - name: Install build deps
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          sudo apt-get build-dep -y libreoffice
+          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils gdb
+
+      - name: Prepare ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: sw-upstream-redcheck
+          max-size: 4G
+
+      - name: Fetch external tarballs (retry)
+        run: |
+          ok=0
+          for i in 1 2 3 4 5; do
+            if make fetch; then ok=1; break; fi
+            sleep 30
+          done
+          test "$ok" = 1
+
+      - name: Configure and build
+        run: |
+          export CC="ccache gcc"
+          export CXX="ccache g++"
+          ./autogen.sh --disable-gui --without-java --disable-python --disable-odk \
+            --without-doxygen --disable-report-builder \
+            --disable-gstreamer-1-0 --without-myspell-dicts --disable-lotuswordpro \
+            --disable-firebird-sdbc --disable-extensions --disable-opencl \
+            --disable-scripting --with-parallelism=$(nproc)
+          make -j$(nproc)
+
+      - name: Get unmodified repro fixture from fork
+        run: |
+          mkdir -p sw/qa/core/layout/data
+          curl -fsSL --retry 5 --retry-delay 5 \
+            https://raw.githubusercontent.com/takomitkm/core/gerrit/asanfly/sw/qa/core/layout/data/oversized-as-char-fly-grid.docx \
+            -o sw/qa/core/layout/data/oversized-as-char-fly-grid.docx
+          sha256sum sw/qa/core/layout/data/oversized-as-char-fly-grid.docx
+
+      - name: Convert on upstream master - expect hang (RED)
+        run: |
+          set +e
+          mkdir -p out
+          timeout -k 15 60 instdir/program/soffice --headless --convert-to pdf \
+            --outdir out sw/qa/core/layout/data/oversized-as-char-fly-grid.docx \
+            >/dev/null 2>&1 &
+          pid=$!
+          sleep 30
+          if compgen -G "out/*.pdf" > /dev/null; then
+            echo "UPSTREAM_FIXED=yes - PDF produced within 30s on pristine master"
+            kill -9 "$pid" 2>/dev/null
+            pkill -9 -f soffice.bin 2>/dev/null
+            exit 0
+          fi
+          echo "UPSTREAM_FIXED=no - no PDF after 30s, sampling pid $pid"
+          timeout -k 10 60 gdb -p "$pid" -batch -ex 'thread apply all bt 30' > bt.txt 2>&1 || true
+          kill -9 "$pid" 2>/dev/null
+          pkill -9 -f soffice.bin 2>/dev/null
+          grep -E '^#[0-9]+ ' bt.txt | sed -E 's/^#[0-9]+ +0x[0-9a-f]+ in //' | sed -E 's/[(].*//' | sort | uniq -c | sort -rn | head -30
+          if grep -q 'ShrinkFrame\|IsAnFollow' bt.txt; then
+            echo "HANG LOOP CONFIRMED on upstream master"
+          else
+            echo "NO PDF but no known loop frames - inspect bt.txt"
+          fi
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-redcheck
+          path: |
+            out/
+            bt.txt
