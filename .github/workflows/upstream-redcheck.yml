@@ -28,15 +28,6 @@ jobs:
           key: sw-upstream-redcheck
           max-size: 4G
 
-      - name: Fetch external tarballs (retry)
-        run: |
-          ok=0
-          for i in 1 2 3 4 5; do
-            if make fetch; then ok=1; break; fi
-            sleep 30
-          done
-          test "$ok" = 1
-
       - name: Configure and build
         run: |
           export CC="ccache gcc"
@@ -46,6 +37,12 @@ jobs:
             --disable-gstreamer-1-0 --without-myspell-dicts --disable-lotuswordpro \
             --disable-firebird-sdbc --disable-extensions --disable-opencl \
             --disable-scripting --with-parallelism=$(nproc)
+          ok=0
+          for i in 1 2 3 4 5; do
+            if make fetch; then ok=1; break; fi
+            sleep 30
+          done
+          test "$ok" = 1
           make -j$(nproc)
 
       - name: Get unmodified repro fixture from fork
