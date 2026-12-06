@@ -19,6 +19,9 @@
 
 #include <config_wasm_strip.h>
 
+#include <cstdio>
+#include <cstdlib>
+
 #include <bodyfrm.hxx>
 #include <pagefrm.hxx>
 #include <rootfrm.hxx>
@@ -714,6 +717,10 @@ static bool lcl_RecalcSplitLine( SwRowFrame& rLastLine, SwRowFrame& rFollowLine,
     SwTabFrame& rTab = static_cast<SwTabFrame&>(*rLastLine.GetUpper());
     SwRectFnSet aRectFnSet(*rTab.GetUpper());
     SwTwips nCurLastLineHeight = aRectFnSet.GetHeight(rLastLine.getFrameArea());
+    if (std::getenv("LOFIX_RC"))
+        std::fprintf(stderr, "RC Recalc enter row=%p h_before=%ld rem=%ld\n",
+                     static_cast<void*>(&rLastLine), static_cast<long>(nCurLastLineHeight),
+                     static_cast<long>(nRemainingSpaceForLastRow));
 
     SwTwips nFootnoteHeight(0);
     if (SwFootnoteBossFrame const*const pBoss = rTab.FindFootnoteBossFrame())
@@ -798,6 +805,10 @@ static bool lcl_RecalcSplitLine( SwRowFrame& rLastLine, SwRowFrame& rFollowLine,
     rLastLine.Calc(pRenderContext);
 
     rLastLine.SetInSplit(bInSplit);
+    if (std::getenv("LOFIX_RC"))
+        std::fprintf(stderr, "RC Recalc post row=%p h_after=%ld\n",
+                     static_cast<void*>(&rLastLine),
+                     static_cast<long>(aRectFnSet.GetHeight(rLastLine.getFrameArea())));
 
     // Unlock this tab frame and its follow
     if ( pFollow )
@@ -912,6 +923,12 @@ static bool lcl_RecalcSplitLine( SwRowFrame& rLastLine, SwRowFrame& rFollowLine,
         }
     }
 
+    if (std::getenv("LOFIX_RC"))
+        std::fprintf(stderr, "RC Recalc ret=%d last_h=%ld follow_h=%ld follow_min=%ld\n",
+                     bRet ? 1 : 0,
+                     static_cast<long>(aRectFnSet.GetHeight(rLastLine.getFrameArea())),
+                     static_cast<long>(aRectFnSet.GetHeight(rFollowLine.getFrameArea())),
+                     static_cast<long>(lcl_CalcMinRowHeight(&rFollowLine, true)));
     if ( bRet )
     {
         // Everything looks fine. Splitting seems to be successful. We invalidate
@@ -1195,6 +1212,11 @@ bool SwTabFrame::Split(const SwTwips nCutPos, bool bTryToSplit, bool bTableRowKe
     if (nRemainingSpaceForLastRow <= 0)
         return false; // upper has no space for this table at all
 
+    if (std::getenv("LOFIX_RC"))
+        std::fprintf(stderr, "RC Split enter tab=%p row=%p rowh=%ld rem=%ld try=%d\n",
+                     static_cast<void*>(this), static_cast<void*>(pRow),
+                     static_cast<long>(aRectFnSet.GetHeight(pRow->getFrameArea())),
+                     static_cast<long>(nRemainingSpaceForLastRow), bTryToSplit ? 1 : 0);
     auto getRemainingAfter = [aRectFnSet, nAvailable = nRemainingSpaceForLastRow,
                               nFirstRowTop = aRectFnSet.GetTop(pRow->getFrameArea())](SwFrame* p)
     { return nAvailable + (p ? aRectFnSet.BottomDist(p->getFrameArea(), nFirstRowTop) : 0); };
