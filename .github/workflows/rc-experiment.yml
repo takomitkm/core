@@ -1,0 +1,97 @@
+name: rc experiment (fork only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: fork branch or ref to build
+        required: true
+        default: ci/rc-probe
+      timeout_seconds:
+        description: conversion timeout
+        required: true
+        default: "60"
+
+jobs:
+  rc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout experiment ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Install build deps
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          sudo apt-get build-dep -y libreoffice
+          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils gdb
+
+      - name: Prepare ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: sw-wouldfit-Linux
+          max-size: 4G
+
+      - name: Configure and build
+        run: |
+          export CC="ccache gcc"
+          export CXX="ccache g++"
+          ./autogen.sh --disable-gui --without-java --disable-python --disable-odk \
+            --without-doxygen --disable-report-builder \
+            --disable-gstreamer-1-0 --without-myspell-dicts --disable-lotuswordpro \
+            --disable-firebird-sdbc --disable-extensions --disable-opencl \
+            --disable-scripting --with-parallelism=$(nproc)
+          ok=0
+          for i in 1 2 3 4 5; do
+            if make fetch; then ok=1; break; fi
+            sleep 30
+          done
+          test "$ok" = 1
+          make -j$(nproc)
+
+      - name: Convert with probes enabled
+        run: |
+          set +e
+          mkdir -p out
+          LOFIX_RC=1 timeout -k 15 "${{ inputs.timeout_seconds }}" \
+            instdir/program/soffice --headless --convert-to pdf --outdir out \
+            sw/qa/core/layout/data/oversized-as-char-fly-grid.docx 2> trace.txt
+          rc=$?
+          set -e
+          echo "conversion rc=$rc (124=timeout)"
+          if [ -f out/oversized-as-char-fly-grid.pdf ]; then
+            echo "RESULT=pdf_produced pdf_bytes=$(stat -c %s out/oversized-as-char-fly-grid.pdf)"
+          else
+            echo "RESULT=no_pdf_after_timeout"
+            pid=$(pgrep -f 'soffice.bin' | head -1)
+            if [ -n "$pid" ]; then
+              timeout -k 10 60 gdb -p "$pid" -batch -ex 'thread apply all bt 30' > bt.txt 2>&1 || true
+              kill -9 "$pid" 2>/dev/null || true
+              pkill -9 -f soffice.bin 2>/dev/null || true
+              grep -E '^#[0-9]+ ' bt.txt | sed -E 's/^#[0-9]+ +0x[0-9a-f]+ in //' | sed -E 's/[(].*//' | sort | uniq -c | sort -rn | head -30 || true
+            fi
+          fi
+          echo "=== RC counts ==="
+          for pat in "RC Split enter" "RC Recalc enter" "RC Recalc post" "RC Recalc ret"; do
+            echo "$pat: $(grep -c "$pat" trace.txt || true)"
+          done
+          echo "=== RC sample: first 10 Recalc ret ==="
+          grep "RC Recalc ret" trace.txt | head -10 || true
+          echo "=== RC sample: last 10 Recalc ret ==="
+          grep "RC Recalc ret" trace.txt | tail -10 || true
+          echo "=== trace tail ==="
+          tail -5 trace.txt || true
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-experiment
+          path: |
+            out/
+            trace.txt
+            bt.txt
