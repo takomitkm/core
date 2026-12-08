@@ -1,0 +1,82 @@
+name: similar bug cross-check (fork only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: fork branch or ref to build
+        required: true
+        default: ci/similar-check
+      timeout_seconds:
+        description: per-file conversion timeout
+        required: true
+        default: "90"
+
+jobs:
+  similar-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout experiment ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Install build deps
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          sudo apt-get build-dep -y libreoffice
+          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils
+
+      - name: Prepare ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: sw-wouldfit-Linux
+          max-size: 4G
+
+      - name: Configure and build
+        run: |
+          export CC="ccache gcc"
+          export CXX="ccache g++"
+          ./autogen.sh --disable-gui --without-java --disable-python --disable-odk \
+            --without-doxygen --disable-report-builder \
+            --disable-gstreamer-1-0 --without-myspell-dicts --disable-lotuswordpro \
+            --disable-firebird-sdbc --disable-extensions --disable-opencl \
+            --disable-scripting --with-parallelism=$(nproc)
+          ok=0
+          for i in 1 2 3 4 5; do
+            if make fetch; then ok=1; break; fi
+            sleep 30
+          done
+          test "$ok" = 1
+          make -j$(nproc)
+
+      - name: Convert candidate attachments
+        run: |
+          set +e
+          mkdir -p out
+          for f in sw/qa/core/layout/data/similar/*; do
+            base=$(basename "$f")
+            echo "=== $base sha256=$(sha256sum "$f" | cut -d' ' -f1)"
+            timeout -k 15 "${{ inputs.timeout_seconds }}" \
+              instdir/program/soffice --headless --convert-to pdf --outdir out "$f" \
+              > /dev/null 2> "trace-$base.txt"
+            rc=$?
+            pdf="out/${base%.*}.pdf"
+            if [ -f "$pdf" ]; then
+              echo "RESULT $base = pdf_produced bytes=$(stat -c %s "$pdf") rc=$rc"
+            else
+              echo "RESULT $base = no_pdf rc=$rc"
+            fi
+          done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: similar-check
+          path: |
+            out/
+            trace-*.txt
