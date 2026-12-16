@@ -1,0 +1,59 @@
+{
+  "run_id": "49694707429",
+  "workflow": ".github/workflows/tdf174827-footer-isolation.yml",
+  "baseline_build": {
+    "commit": "9dea406ab7695df6325b11b0e19fdca8db4b7276",
+    "tag": "libreoffice-26.8.2.2",
+    "build_id_reported": "LibreOfficeDev 26.8.2.2 bb2bd5687b7698b6059e089598b1a63d2b92674b",
+    "wouldfit_mitigation_present": false
+  },
+  "timeout_seconds": 180,
+  "env": {
+    "runner": "ubuntu-24.04",
+    "build": "soffice --headless --convert-to pdf"
+  },
+  "variants": [
+    {
+      "name": "original.docx",
+      "sha256": "c3a4a542f60259e2e7be3d1754d341fd06461db7f73ed6021901a3b30d4f64f3",
+      "rc": 124,
+      "elapsed_s": 180,
+      "pdf": false,
+      "pdf_bytes": null,
+      "pages": null,
+      "note": "TIMEOUT - hangs (non-convergent layout), killed by timeout"
+    },
+    {
+      "name": "without-footer-frame.docx",
+      "sha256": "4d5bc9012cf5a4b29b450b1f49f6494aa01fb2d6abfb76891cb7ac340850af23",
+      "rc": 0,
+      "elapsed_s": 1,
+      "pdf": true,
+      "pdf_bytes": 100770,
+      "pages": 4,
+      "pdf_sha256": "b2378f1772c1ae6647d93d5b52271b85bec7bd3e83e87352024088300d22a20e",
+      "note": "converts successfully, 4 pages A4, body image present, footer page number present"
+    },
+    {
+      "name": "without-even-frame.docx",
+      "sha256": "f8b5a36752baa262991272bc2f33dbc50b87f803e1519f32cd993211a0f543f6",
+      "rc": 124,
+      "elapsed_s": 180,
+      "pdf": false,
+      "pdf_bytes": null,
+      "pages": null,
+      "note": "TIMEOUT - still hangs (even footer frame alone is sufficient co-factor)"
+    },
+    {
+      "name": "without-default-frame.docx",
+      "sha256": "1ef32482b12e9d7a01fcfa65bf6644c3d4b6230235e269b38ec9cf9771f48a8f",
+      "rc": 0,
+      "elapsed_s": 0,
+      "pdf": true,
+      "pdf_bytes": 100770,
+      "pages": 4,
+      "pdf_sha256": "8fb401dc1b4e1c5b7839867feddec383e24dfdfd59811d1e28830830b2d6c1d2",
+      "note": "converts successfully, 4 pages A4, body image present, footer page number present"
+    }
+  ]
+}
