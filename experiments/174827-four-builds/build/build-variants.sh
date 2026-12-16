@@ -255,6 +255,9 @@ for v in $VARIANTS; do
     # ones for LO's own C++ compiles (gb_LinkTarget_CXXFLAGS in unxgcc.mk;
     # ExternalProject builds are not affected).
     python3 "$TOOLS_DIR/build/patch-force-includes.py" "$SRC_DIR"
+    # libxml2 >= 2.12 returns const xmlError* from xmlCtxtGetLastError();
+    # LO 6.2's sax fastparser still stores it in xmlErrorPtr.
+    python3 "$TOOLS_DIR/build/patch-libxml-const.py" "$SRC_DIR"
 
     # record pre-build signatures for the incremental-rebuild evidence
     pre_sw="$(file_sig "$OBJ_SW")"; pre_wf="$(file_sig "$OBJ_WF")"
