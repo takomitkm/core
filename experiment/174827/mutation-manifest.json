@@ -1,0 +1,101 @@
+{
+  "bug": "tdf#174827",
+  "attachment": {
+    "id": 210178,
+    "name": "MINIMAL_hang.docx",
+    "sha256": "c3a4a542f60259e2e7be3d1754d341fd06461db7f73ed6021901a3b30d4f64f3"
+  },
+  "baseline_build": {
+    "commit": "9dea406ab7695df6325b11b0e19fdca8db4b7276",
+    "tag": "libreoffice-26.8.2.2",
+    "note": "exact build in bug report; does NOT contain WouldFit mitigation"
+  },
+  "known_fix_commit": "8d5c473bfe00cbdec1ddbe3f9c2cc97448e578ab",
+  "mutation": "remove <w:framePr> (footer floating frame/fly) from footer part(s); PAGE field, footerReference, docGrid, body image, table all preserved",
+  "variants": [
+    {
+      "name": "original.docx",
+      "sha256": "c3a4a542f60259e2e7be3d1754d341fd06461db7f73ed6021901a3b30d4f64f3",
+      "parts": {
+        "[Content_Types].xml": "69032f6b8a0864ca75d282b78c47ba760aeab96f16ffb2a7dcce563964f06d0c",
+        "docProps/app.xml": "ff370f7e1a4657a3a87406980032f3ed8c00333957b3a9dfc82e6bc711a81388",
+        "docProps/core.xml": "55e865f065b7cab5a9a711b456fde4cdb070cf9958642bbdea183f252033fa65",
+        "word/document.xml": "65e3ee2af429f274d119e856b956955a3ae5e3fbf8183672f6161aabdef6c01c",
+        "word/footer1.xml": "ba541c84622dfb56c41e4f04e8cd787eb8c59bccbae8e31c7f6bfe279ffcd1a1",
+        "word/settings.xml": "6f48f14aadc8ca9069ce6a2d1d2cc38d570c2a37246f6b0d310883951714c590",
+        "word/styles.xml": "ae0afb41845490a7c2bc9eb1f27c27a2e30dddf85d10288c6c0c6282d6126390",
+        "word/numbering.xml": "2f141056f26df226245eb4d9e4f24ef07c3a41b87d043abbbde49d75be6ac843",
+        "word/endnotes.xml": "efd64a8fcbb6df0d2770d34bec126869a2dd375b49ca2f943e56885dacc541d5",
+        "word/theme/theme1.xml": "0439fef0139c3f80adde5187b49473df48fbec4997682cc2e8b486ad45101c69",
+        "word/footnotes.xml": "2f95fdd5e6dd5cbcf04cfef8451ae3a0e60fc06857eeaf8adb1e6b29d1305fdc",
+        "word/fontTable.xml": "eb0e858083cca9c2757d454252e3fccdfbc48fde80754418f9caf98161a6dc49",
+        "word/webSettings.xml": "7e59c4080aad9c4632b4e69b70567acb505f24a11f80b880471e3fbcd79abe28",
+        "word/footer2.xml": "7d3412e95fc73c09a00499b52816c6f60ee1ca81b645faee4d80ca381606e6eb",
+        "docProps/custom.xml": "e7c6899b484aeef2bf95f5d5a6a8470dfc039237da1108f71f8d234719e1aaac"
+      }
+    },
+    {
+      "name": "without-footer-frame.docx",
+      "sha256": "4d5bc9012cf5a4b29b450b1f49f6494aa01fb2d6abfb76891cb7ac340850af23",
+      "parts": {
+        "[Content_Types].xml": "69032f6b8a0864ca75d282b78c47ba760aeab96f16ffb2a7dcce563964f06d0c",
+        "docProps/app.xml": "ff370f7e1a4657a3a87406980032f3ed8c00333957b3a9dfc82e6bc711a81388",
+        "docProps/core.xml": "55e865f065b7cab5a9a711b456fde4cdb070cf9958642bbdea183f252033fa65",
+        "word/document.xml": "65e3ee2af429f274d119e856b956955a3ae5e3fbf8183672f6161aabdef6c01c",
+        "word/footer1.xml": "f8f6ebfce09fda3aca3272fd50bcea62eb9caeeaec66689c8f6b6d46fd44d94e",
+        "word/settings.xml": "6f48f14aadc8ca9069ce6a2d1d2cc38d570c2a37246f6b0d310883951714c590",
+        "word/styles.xml": "ae0afb41845490a7c2bc9eb1f27c27a2e30dddf85d10288c6c0c6282d6126390",
+        "word/numbering.xml": "2f141056f26df226245eb4d9e4f24ef07c3a41b87d043abbbde49d75be6ac843",
+        "word/endnotes.xml": "efd64a8fcbb6df0d2770d34bec126869a2dd375b49ca2f943e56885dacc541d5",
+        "word/theme/theme1.xml": "0439fef0139c3f80adde5187b49473df48fbec4997682cc2e8b486ad45101c69",
+        "word/footnotes.xml": "2f95fdd5e6dd5cbcf04cfef8451ae3a0e60fc06857eeaf8adb1e6b29d1305fdc",
+        "word/fontTable.xml": "eb0e858083cca9c2757d454252e3fccdfbc48fde80754418f9caf98161a6dc49",
+        "word/webSettings.xml": "7e59c4080aad9c4632b4e69b70567acb505f24a11f80b880471e3fbcd79abe28",
+        "word/footer2.xml": "0f00e41fb88b0b4232bb88a22cb7a5618766dd0c27deb1c0d4f6705a2558ce5a",
+        "docProps/custom.xml": "e7c6899b484aeef2bf95f5d5a6a8470dfc039237da1108f71f8d234719e1aaac"
+      }
+    },
+    {
+      "name": "without-even-frame.docx",
+      "sha256": "f8b5a36752baa262991272bc2f33dbc50b87f803e1519f32cd993211a0f543f6",
+      "parts": {
+        "[Content_Types].xml": "69032f6b8a0864ca75d282b78c47ba760aeab96f16ffb2a7dcce563964f06d0c",
+        "docProps/app.xml": "ff370f7e1a4657a3a87406980032f3ed8c00333957b3a9dfc82e6bc711a81388",
+        "docProps/core.xml": "55e865f065b7cab5a9a711b456fde4cdb070cf9958642bbdea183f252033fa65",
+        "word/document.xml": "65e3ee2af429f274d119e856b956955a3ae5e3fbf8183672f6161aabdef6c01c",
+        "word/footer1.xml": "f8f6ebfce09fda3aca3272fd50bcea62eb9caeeaec66689c8f6b6d46fd44d94e",
+        "word/settings.xml": "6f48f14aadc8ca9069ce6a2d1d2cc38d570c2a37246f6b0d310883951714c590",
+        "word/styles.xml": "ae0afb41845490a7c2bc9eb1f27c27a2e30dddf85d10288c6c0c6282d6126390",
+        "word/numbering.xml": "2f141056f26df226245eb4d9e4f24ef07c3a41b87d043abbbde49d75be6ac843",
+        "word/endnotes.xml": "efd64a8fcbb6df0d2770d34bec126869a2dd375b49ca2f943e56885dacc541d5",
+        "word/theme/theme1.xml": "0439fef0139c3f80adde5187b49473df48fbec4997682cc2e8b486ad45101c69",
+        "word/footnotes.xml": "2f95fdd5e6dd5cbcf04cfef8451ae3a0e60fc06857eeaf8adb1e6b29d1305fdc",
+        "word/fontTable.xml": "eb0e858083cca9c2757d454252e3fccdfbc48fde80754418f9caf98161a6dc49",
+        "word/webSettings.xml": "7e59c4080aad9c4632b4e69b70567acb505f24a11f80b880471e3fbcd79abe28",
+        "word/footer2.xml": "7d3412e95fc73c09a00499b52816c6f60ee1ca81b645faee4d80ca381606e6eb",
+        "docProps/custom.xml": "e7c6899b484aeef2bf95f5d5a6a8470dfc039237da1108f71f8d234719e1aaac"
+      }
+    },
+    {
+      "name": "without-default-frame.docx",
+      "sha256": "1ef32482b12e9d7a01fcfa65bf6644c3d4b6230235e269b38ec9cf9771f48a8f",
+      "parts": {
+        "[Content_Types].xml": "69032f6b8a0864ca75d282b78c47ba760aeab96f16ffb2a7dcce563964f06d0c",
+        "docProps/app.xml": "ff370f7e1a4657a3a87406980032f3ed8c00333957b3a9dfc82e6bc711a81388",
+        "docProps/core.xml": "55e865f065b7cab5a9a711b456fde4cdb070cf9958642bbdea183f252033fa65",
+        "word/document.xml": "65e3ee2af429f274d119e856b956955a3ae5e3fbf8183672f6161aabdef6c01c",
+        "word/footer1.xml": "ba541c84622dfb56c41e4f04e8cd787eb8c59bccbae8e31c7f6bfe279ffcd1a1",
+        "word/settings.xml": "6f48f14aadc8ca9069ce6a2d1d2cc38d570c2a37246f6b0d310883951714c590",
+        "word/styles.xml": "ae0afb41845490a7c2bc9eb1f27c27a2e30dddf85d10288c6c0c6282d6126390",
+        "word/numbering.xml": "2f141056f26df226245eb4d9e4f24ef07c3a41b87d043abbbde49d75be6ac843",
+        "word/endnotes.xml": "efd64a8fcbb6df0d2770d34bec126869a2dd375b49ca2f943e56885dacc541d5",
+        "word/theme/theme1.xml": "0439fef0139c3f80adde5187b49473df48fbec4997682cc2e8b486ad45101c69",
+        "word/footnotes.xml": "2f95fdd5e6dd5cbcf04cfef8451ae3a0e60fc06857eeaf8adb1e6b29d1305fdc",
+        "word/fontTable.xml": "eb0e858083cca9c2757d454252e3fccdfbc48fde80754418f9caf98161a6dc49",
+        "word/webSettings.xml": "7e59c4080aad9c4632b4e69b70567acb505f24a11f80b880471e3fbcd79abe28",
+        "word/footer2.xml": "0f00e41fb88b0b4232bb88a22cb7a5618766dd0c27deb1c0d4f6705a2558ce5a",
+        "docProps/custom.xml": "e7c6899b484aeef2bf95f5d5a6a8470dfc039237da1108f71f8d234719e1aaac"
+      }
+    }
+  ]
+}

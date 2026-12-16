@@ -1,0 +1,2 @@
+--- original/word/footer1.xml+++ without-footer-frame/word/footer1.xml@@ -4,3 +4,2 @@ w:pStyle w:val="a3"/-w:framePr w:wrap="around" w:vAnchor="text" w:hAnchor="margin" w:xAlign="right" w:y="1"/ w:rPr
+--- original/word/footer2.xml+++ without-footer-frame/word/footer2.xml@@ -4,3 +4,2 @@ w:pStyle w:val="a3"/-w:framePr w:wrap="around" w:vAnchor="text" w:hAnchor="margin" w:xAlign="right" w:y="1"/ w:rPr

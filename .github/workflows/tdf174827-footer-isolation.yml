@@ -1,0 +1,135 @@
+name: tdf174827 footer-image isolation experiment (fork only)
+
+# Differential experiment: does the footer floating frame (framePr fly, the
+# object tdf#122878 enabled wrapping for) act as a necessary co-factor for the
+# non-converging Writer layout in tdf#174827?
+#
+# Builds the EXACT baseline reported in the bug (LibreOffice 26.8.2.2,
+# commit 9dea406) which does NOT contain the WouldFit() mitigation
+# (8d5c473). Converts the original attachment and the footer-frame-removed
+# variants with the same binary, fresh profile per run, bounded timeout.
+#
+# NOTE: the branch experiment/174827-footer-image-isolation is created FROM
+# 9dea406 so this workflow builds the known-bad code. The experiment fixtures
+# are committed alongside.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: fork branch or ref to build (must be from 9dea406 baseline)
+        required: true
+        default: experiment/174827-footer-image-isolation
+      timeout_seconds:
+        description: per-file conversion timeout (seconds)
+        required: true
+        default: "180"
+
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout experiment ref (baseline 9dea406, no mitigation)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Record baseline provenance
+        run: |
+          echo "CHECKED_OUT_REF=${{ inputs.ref }}"
+          git rev-parse HEAD
+          git describe --tags --always 2>/dev/null || true
+
+      - name: Install build deps
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          sudo apt-get build-dep -y libreoffice
+          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils gdb
+
+      - name: Prepare ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: sw-wouldfit-Linux
+          max-size: 4G
+
+      - name: Configure and build
+        run: |
+          export CC="ccache gcc"
+          export CXX="ccache g++"
+          ./autogen.sh --disable-gui --without-java --disable-python --disable-odk \
+            --without-doxygen --disable-report-builder \
+            --disable-gstreamer-1-0 --without-myspell-dicts --disable-lotuswordpro \
+            --disable-firebird-sdbc --disable-extensions --disable-opencl \
+            --disable-scripting --with-parallelism=$(nproc)
+          ok=0
+          for i in 1 2 3 4 5; do
+            if make fetch; then ok=1; break; fi
+            sleep 30
+          done
+          test "$ok" = 1
+          make -j$(nproc)
+          instdir/program/soffice --version
+
+      - name: Run differential conversion
+        run: |
+          set +e
+          mkdir -p out
+          SOFFICE=instdir/program/soffice
+          TIMEOUT="${{ inputs.timeout_seconds }}"
+          echo "binary=$(readlink -f $SOFFICE)"
+          echo "soffice_version=$($SOFFICE --version 2>&1 | head -1)"
+
+          for f in \
+            experiment/174827/original.docx \
+            experiment/174827/without-footer-frame.docx \
+            experiment/174827/without-even-frame.docx \
+            experiment/174827/without-default-frame.docx
+          do
+            base=$(basename "$f" .docx)
+            # fresh profile per run to avoid locks and cross-contamination
+            prof="profile-$base"
+            rm -rf "$prof"
+            echo "=== $base sha256=$(sha256sum "$f" | cut -d' ' -f1) ==="
+            start=$(date +%s)
+            timeout -k 15 "$TIMEOUT" \
+              "$SOFFICE" --headless -env:UserInstallation="file://$PWD/$prof" \
+              --convert-to pdf --outdir out "$f" \
+              > "stdout-$base.txt" 2> "stderr-$base.txt"
+            rc=$?
+            end=$(date +%s)
+            elapsed=$((end - start))
+            pdf="out/$base.pdf"
+            echo "RESULT $base rc=$rc elapsed=${elapsed}s"
+            if [ -f "$pdf" ]; then
+              echo "  pdf_bytes=$(stat -c %s "$pdf")"
+              echo "  pdf_pages=$(pdfinfo "$pdf" 2>/dev/null | grep -E '^Pages' || echo 'pdfinfo-na')"
+            else
+              echo "  no_pdf"
+            fi
+            echo "  stderr_tail=$(tail -3 "stderr-$base.txt" | tr '\n' ' | ')"
+            # clean up profile
+            rm -rf "$prof"
+          done
+          echo "=== stdout per file (first 5 lines) ==="
+          for b in original without-footer-frame without-even-frame without-default-frame; do
+            echo "--- $b ---"; head -5 "stdout-$b.txt" 2>/dev/null
+          done
+          echo "=== stderr per file (first 5 lines) ==="
+          for b in original without-footer-frame without-even-frame without-default-frame; do
+            echo "--- $b ---"; head -5 "stderr-$b.txt" 2>/dev/null
+          done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdf174827-footer-isolation
+          path: |
+            out/
+            stdout-*.txt
+            stderr-*.txt
+            experiment/174827/
+          if-no-files-found: warn

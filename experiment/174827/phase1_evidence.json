@@ -1,0 +1,71 @@
+{
+  "attachment_id": 210178,
+  "attachment_name": "MINIMAL_hang.docx",
+  "attachment_sha256": "c3a4a542f60259e2e7be3d1754d341fd06461db7f73ed6021901a3b30d4f64f3",
+  "attachment_size": 27637,
+  "parts": [
+    "[Content_Types].xml",
+    "_rels/.rels",
+    "docProps/app.xml",
+    "docProps/core.xml",
+    "word/document.xml",
+    "word/_rels/document.xml.rels",
+    "word/footer1.xml",
+    "word/settings.xml",
+    "word/styles.xml",
+    "word/numbering.xml",
+    "word/endnotes.xml",
+    "word/theme/theme1.xml",
+    "word/footnotes.xml",
+    "word/fontTable.xml",
+    "word/webSettings.xml",
+    "word/footer2.xml",
+    "word/media/image5.png",
+    "docProps/custom.xml"
+  ],
+  "footer_image_scan": {
+    "footer_parts": [
+      "word/footer1.xml",
+      "word/footer2.xml"
+    ],
+    "any_drawing_or_picture": false,
+    "footer1_content": "PAGE field in floating frame (framePr wrap=around), no picture",
+    "footer2_content": "PAGE field in floating frame (framePr wrap=around), no picture",
+    "footer_rels_present": []
+  },
+  "body_image": {
+    "rel_id": "rId15",
+    "media": "word/media/image5.png",
+    "media_sha256": "45fd50a6ccc9bff2375155c9215a6a60e24d760509311e58747ba6238bad9f08",
+    "pic_name": "sch_inv3load.png",
+    "extent_emu": {
+      "cx": 5394960,
+      "cy": 8988552
+    },
+    "extent_inches": {
+      "cx": 5.9,
+      "cy": 9.83
+    },
+    "ancestry": "p > tc > tr > tbl > body > document",
+    "paragraph_pPr": "jc=center",
+    "table_pr": "tblW=0 auto, tblLayout=fixed"
+  },
+  "section_properties": {
+    "footerReference": [
+      [
+        "even",
+        "rId8"
+      ],
+      [
+        "default",
+        "rId9"
+      ]
+    ],
+    "pgSz": "11906x16838 (A4)",
+    "pgMar": "top=1440 right=1800 bottom=1440 left=1800 header=851 footer=992",
+    "docGrid": "type=\"lines\" linePitch=\"312\""
+  },
+  "maintainer_claim": "Buovjaga (ilmari.lauhakangas@libreoffice.org): 'attachment 210178 does have an image in footer, so let's close as dupe'",
+  "maintainer_claim_verified": "FALSE - no image in either footer part",
+  "conclusion": "The premise of the footer-image-isolation experiment does not hold for attachment 210178: it has NO footer image. The only image is the body image in the table."
+}
