@@ -124,7 +124,6 @@ CONFIGURE_ARGS=(
     --disable-lotuswordpro
     --with-tls=openssl
     --with-system-nss
-    --with-system-nspr
     --without-myspell-dicts
     --disable-symbols
     --disable-dependency-tracking
