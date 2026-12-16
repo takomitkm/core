@@ -36,11 +36,14 @@ if not os.path.isfile(mk):
     sys.exit(3)
 
 MARKER = "# tdf174827-force-includes"
+# Only C++03-safe headers. <cstdint> and <type_traits> require C++11 and break
+# the libreofficekit checkapi unit test, which is compiled with gb_CXX03FLAGS
+# (C++03). GCC 13's cstdint would #error "requires C++11" there.
 HEADERS = [
-    "cstdint", "cstddef", "cstdlib", "cstring", "climits", "limits",
+    "cstddef", "cstdlib", "cstring", "climits", "limits",
     "cmath", "cstdio", "cctype", "algorithm", "memory", "utility",
     "functional", "string", "vector", "map", "set", "list", "deque",
-    "iterator", "numeric", "stdexcept", "type_traits",
+    "iterator", "numeric", "stdexcept",
 ]
 
 with open(mk, "r", encoding="utf-8") as fh:
