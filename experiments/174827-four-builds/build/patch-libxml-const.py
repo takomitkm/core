@@ -13,6 +13,9 @@ libxml2 2.12 made the xmlError pointer const in the places LO 6.2 uses:
   filter/source/xsltfilter/LibXSLTTransformer.cxx:323
     xmlErrorPtr lastErr = xmlGetLastError();
 
+  unoxml/source/xpath/xpathapi.cxx:249/292
+    make_error_message(xmlErrorPtr) and structured_error_func(void*, xmlErrorPtr)
+
 Change all to const xmlError* (the readers only read the fields).
 
 This is a working-tree-only change: it is applied after each variant checkout
@@ -46,6 +49,18 @@ EDITS = [
         "            xmlErrorPtr lastErr = xmlGetLastError();",
         "            const xmlError* lastErr = xmlGetLastError();",
         "const xmlError* lastErr = xmlGetLastError()",
+    ),
+    (
+        os.path.join("unoxml", "source", "xpath", "xpathapi.cxx"),
+        "static OUString make_error_message(xmlErrorPtr pError)",
+        "static OUString make_error_message(const xmlError* pError)",
+        "make_error_message(const xmlError* pError)",
+    ),
+    (
+        os.path.join("unoxml", "source", "xpath", "xpathapi.cxx"),
+        "static void structured_error_func(void *, xmlErrorPtr error)",
+        "static void structured_error_func(void *, const xmlError* error)",
+        "structured_error_func(void *, const xmlError* error)",
     ),
 ]
 
