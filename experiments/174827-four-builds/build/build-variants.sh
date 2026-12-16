@@ -247,6 +247,14 @@ for v in $VARIANTS; do
     # gawk 5). These are never committed to a variant commit, so re-apply
     # after every checkout.
     python3 "$TOOLS_DIR/build/patch-libgpg-error-mawk.py" "$SRC_DIR"
+    python3 "$TOOLS_DIR/build/patch-orcus-mk.py" "$SRC_DIR"
+    python3 "$TOOLS_DIR/build/patch-gpgmepp-closefrom.py" "$SRC_DIR" "$TOOLS_DIR/patches"
+    # GCC 13 removed transitive standard-library includes that LO 6.2 relied
+    # on (std::malloc/std::free without <cstdlib> in store/source/storbase.hxx,
+    # std::numeric_limits without <limits> in orcus). Force-include the common
+    # ones for LO's own C++ compiles (gb_LinkTarget_CXXFLAGS in unxgcc.mk;
+    # ExternalProject builds are not affected).
+    python3 "$TOOLS_DIR/build/patch-force-includes.py" "$SRC_DIR"
 
     # record pre-build signatures for the incremental-rebuild evidence
     pre_sw="$(file_sig "$OBJ_SW")"; pre_wf="$(file_sig "$OBJ_WF")"

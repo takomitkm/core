@@ -1,0 +1,19 @@
+--- src/posix-io.c
++++ src/posix-io.c
+@@ -489,10 +489,16 @@
+             closefrom (fd);
+             max_fds = fd;
+ #else /*!__sun */
++#ifdef __GLIBC__
++            /* glibc >= 2.34 declares closefrom as returning void.  */
++            closefrom (fd);
++            max_fds = fd;
++#else
+             while ((i = closefrom (fd)) && errno == EINTR)
+               ;
+             if (!i || errno == EBADF)
+               max_fds = fd;
++#endif
+ #endif /*!__sun*/
+           }
+ #endif /*HAVE_CLOSEFROM*/
