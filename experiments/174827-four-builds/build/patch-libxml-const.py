@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Fix LO 6.2 for libxml2 >= 2.12 const-correctness.
 
-libxml2 2.12 made the xmlError pointer const in two places LO 6.2 uses:
+libxml2 2.12 made the xmlError pointer const in the places LO 6.2 uses:
 
   sax/source/fastparser/fastparser.cxx:556
     xmlErrorPtr error = xmlCtxtGetLastError( ctxt );
-    -> invalid conversion from 'const xmlError*' to 'xmlErrorPtr'
 
   helpcompiler/source/HelpLinker.cxx:818
     static void StructuredXMLErrorFunction(void *, xmlErrorPtr error)
-    -> invalid conversion from 'void (*)(void*, xmlErrorPtr)' to
-       'xmlStructuredErrorFunc' (which is void (*)(void*, const xmlError*))
+    (xmlStructuredErrorFunc is void (*)(void*, const xmlError*))
 
-Change both to const xmlError* (the handlers/readers only read the fields).
+  filter/source/xsltfilter/LibXSLTTransformer.cxx:323
+    xmlErrorPtr lastErr = xmlGetLastError();
+
+Change all to const xmlError* (the readers only read the fields).
 
 This is a working-tree-only change: it is applied after each variant checkout
 (which resets the tree) and is never committed to a variant.
@@ -39,6 +40,12 @@ EDITS = [
         "static void StructuredXMLErrorFunction(SAL_UNUSED_PARAMETER void *, xmlErrorPtr error)",
         "static void StructuredXMLErrorFunction(SAL_UNUSED_PARAMETER void *, const xmlError* error)",
         "StructuredXMLErrorFunction(SAL_UNUSED_PARAMETER void *, const xmlError* error)",
+    ),
+    (
+        os.path.join("filter", "source", "xsltfilter", "LibXSLTTransformer.cxx"),
+        "            xmlErrorPtr lastErr = xmlGetLastError();",
+        "            const xmlError* lastErr = xmlGetLastError();",
+        "const xmlError* lastErr = xmlGetLastError()",
     ),
 ]
 
