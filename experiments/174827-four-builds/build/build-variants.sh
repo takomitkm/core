@@ -258,6 +258,9 @@ for v in $VARIANTS; do
     # libxml2 >= 2.12 returns const xmlError* from xmlCtxtGetLastError();
     # LO 6.2's sax fastparser still stores it in xmlErrorPtr.
     python3 "$TOOLS_DIR/build/patch-libxml-const.py" "$SRC_DIR"
+    # bison >= 3.8 renamed the GLR rule variable yyn -> yyrule; LO 6.2's
+    # sqlbison.y SQL_NEW_* macros still use yyr1[yyn].
+    python3 "$TOOLS_DIR/build/patch-sqlbison-yyn.py" "$SRC_DIR"
 
     # record pre-build signatures for the incremental-rebuild evidence
     pre_sw="$(file_sig "$OBJ_SW")"; pre_wf="$(file_sig "$OBJ_WF")"
