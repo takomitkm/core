@@ -124,6 +124,31 @@ CONFIGURE_ARGS=(
     --disable-lotuswordpro
     --with-tls=openssl
     --with-system-nss
+    --with-system-liblangtag
+    --with-system-clucene
+    --with-system-redland
+    --with-system-lcms2
+    --with-system-librevenge
+    --with-system-libodfgen
+    --with-system-libepubgen
+    --with-system-libwpd
+    --with-system-libwpg
+    --with-system-libwps
+    --with-system-libvisio
+    --with-system-libcdr
+    --with-system-libmspub
+    --with-system-libmwaw
+    --with-system-libetonyek
+    --with-system-libfreehand
+    --with-system-libebook
+    --with-system-libabw
+    --with-system-libpagemaker
+    --with-system-libqxp
+    --with-system-libzmf
+    --with-system-libstaroffice
+    --with-system-cppunit
+    --with-system-libeot
+    --with-system-libnumbertext
     --without-myspell-dicts
     --disable-symbols
     --disable-dependency-tracking
@@ -203,6 +228,11 @@ for v in $VARIANTS; do
     # has no prerequisites, so force regeneration for every variant.
     rm -f workdir/CustomTarget/instsetoo_native/setup/setuprc
     rm -f instdir/etc/setuprc instdir/program/setuprc 2>/dev/null || true
+
+    # Working-tree-only patches required for the modern toolchain (GCC 13 /
+    # gawk 5). These are never committed to a variant commit, so re-apply
+    # after every checkout.
+    python3 "$TOOLS_DIR/build/patch-libgpg-error-mawk.py" "$SRC_DIR"
 
     # record pre-build signatures for the incremental-rebuild evidence
     pre_sw="$(file_sig "$OBJ_SW")"; pre_wf="$(file_sig "$OBJ_WF")"

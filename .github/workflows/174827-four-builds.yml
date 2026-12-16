@@ -40,7 +40,8 @@ jobs:
           sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
           sudo apt-get update
           sudo apt-get build-dep -y libreoffice
-          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils zstd
+          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils zstd liblangtag-dev \
+            libetonyek-dev libqxp-dev libzmf-dev libstaroffice-dev libnumbertext-dev
 
       - name: Prepare ccache
         uses: hendrikmuhs/ccache-action@v1.2
