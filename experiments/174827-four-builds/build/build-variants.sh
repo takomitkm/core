@@ -261,6 +261,9 @@ for v in $VARIANTS; do
     # bison >= 3.8 renamed the GLR rule variable yyn -> yyrule; LO 6.2's
     # sqlbison.y SQL_NEW_* macros still use yyr1[yyn].
     python3 "$TOOLS_DIR/build/patch-sqlbison-yyn.py" "$SRC_DIR"
+    # xmlsec >= 1.3 removed the 3-arg xmlSecBase64Decode; LO 6.2's xmlsecurity
+    # still calls it. Add an inline compat shim in xmlsec-wrapper.h.
+    python3 "$TOOLS_DIR/build/patch-xmlsec-base64.py" "$SRC_DIR"
 
     # record pre-build signatures for the incremental-rebuild evidence
     pre_sw="$(file_sig "$OBJ_SW")"; pre_wf="$(file_sig "$OBJ_WF")"
