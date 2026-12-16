@@ -146,9 +146,9 @@ CONFIGURE_ARGS=(
     --with-system-libqxp
     --with-system-libzmf
     --with-system-libstaroffice
-    --with-system-cppunit
     --with-system-libeot
     --with-system-libnumbertext
+    --with-system-xmlsec
     --without-myspell-dicts
     --disable-symbols
     --disable-dependency-tracking
@@ -175,6 +175,20 @@ fi
 } > "$OUT_DIR/logs/configure.meta.txt"
 
 log "configure done (log: $OUT_DIR/logs/configure.log)"
+
+# The bundled boost 1.66 uses std::allocator::rebind, which was removed in
+# C++20. GCC 13 makes the LO 6.2 configure pick -std=gnu++2a (it is the first
+# candidate that compiles), which then breaks the bundled boost with
+# "no class template named 'rebind' in std::allocator". Force -std=gnu++17
+# (where rebind still exists, deprecated) for the whole build. This is a
+# generated file (config_host.mk), so it is not affected by git checkout.
+# Also remove the system boost flag if it got set (boost >= 1.74 removed
+# date_time, which LO 6.2 requires, so system boost is not usable).
+if [ -f config_host.mk ]; then
+    sed -i 's/^export CXXFLAGS_CXX11=.*/export CXXFLAGS_CXX11=-std=gnu++17/' config_host.mk
+    sed -i 's/^export SYSTEM_BOOST=TRUE/export SYSTEM_BOOST=/' config_host.mk
+    log "config_host.mk: CXXFLAGS_CXX11 forced to -std=gnu++17"
+fi
 
 # Fetch all external tarballs once (with retries; the download server occasionally hiccups).
 if [ "${SKIP_FETCH:-0}" != "1" ]; then
