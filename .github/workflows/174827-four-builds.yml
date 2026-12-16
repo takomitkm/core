@@ -29,10 +29,11 @@ jobs:
       - name: Checkout experiment branch
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2   # branch tip + its parent 7ed9625
+          fetch-depth: 2   # branch tip + its parent; base is fetched explicitly below
 
-      - name: Fetch parent commit 66f6330
-        run: git fetch --depth=1 origin "$PARENT_COMMIT"
+      - name: Fetch base commit 7ed9625 and parent 66f6330
+        run: |
+          git fetch --depth=1 origin "$BASE_COMMIT" "$PARENT_COMMIT"
 
       - name: Install build dependencies (Ubuntu 24.04)
         run: |
