@@ -249,15 +249,18 @@ def build_package(args):
         logs_dst = os.path.join(dist, "logs")
         os.makedirs(logs_dst)
         have_zstd = shutil.which("zstd") is not None
-        for fn in sorted(os.listdir(args.logs)):
-            src = os.path.join(args.logs, fn)
-            if not os.path.isfile(src):
+        for v in VARIANTS:
+            src = os.path.join(args.logs, "%s-build.log" % v)
+            if not os.path.exists(src):
                 continue
-            if fn.endswith(".log") and have_zstd:
-                out = os.path.join(logs_dst, fn + ".zst")
+            if have_zstd:
+                out = os.path.join(logs_dst, "%s-build.log.zst" % v)
                 subprocess.run(["zstd", "-q", "-f", "-3", "-T0", "-o", out, src], check=True)
+                src_meta = os.path.join(args.logs, "%s-build.meta.txt" % v)
+                if os.path.exists(src_meta):
+                    shutil.copy2(src_meta, os.path.join(logs_dst, "%s-build.meta.txt" % v))
             else:
-                shutil.copy2(src, os.path.join(logs_dst, fn))
+                shutil.copy2(src, os.path.join(logs_dst, "%s-build.log" % v))
 
     # SHA256SUMS.txt over every file in the package (relative to package root)
     sums = []

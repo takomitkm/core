@@ -63,7 +63,8 @@ sha256sum -c SHA256SUMS.txt          # verifies every packaged file
 ```
 
 The runtime is relocatable (any absolute path works) and runs on Linux x86-64; it was
-built on Ubuntu 24.04 (GitHub Actions `ubuntu-24.04`) and verified under WSL2 Ubuntu.
+built in WSL2 on Ubuntu 26.04 LTS (GCC 13.4.0, system libxml2 2.15.2, NSS 3.120,
+xmlsec 1.3.9, bison 3.8.2, gawk 5.3.2, 16 cores, ccache).
 
 ## Selecting a variant (no compilation)
 
@@ -123,5 +124,32 @@ everything used to produce this package:
   that builds all four variants, packages the archive and uploads it as the
   `lo-tdf174827-four-variants` artifact.
 
-Build environment: Ubuntu 24.04 x86-64, GCC 13, ccache, LibreOffice configure options in
-`manifests/build-info.json` (`configure_args`).
+Build environment: WSL2 Ubuntu 26.04 LTS x86-64, GCC 13.4.0, system libxml2 2.15.2,
+NSS 3.120, xmlsec 1.3.9, bison 3.8.2, gawk 5.3.2, 16 cores, ccache, LibreOffice
+configure options in `manifests/build-info.json` (`configure_args`).
+
+The working-tree toolchain patches in `build/` target the modern system libraries
+of Ubuntu 26.04 (libxml2 >= 2.12 const-correctness, xmlsec >= 1.3
+`xmlSecBase64Decode` removal, Bison >= 3.8, GCC 13 missing includes, gawk 5).
+The bundled GitHub Actions workflow targets `ubuntu-24.04` (libxml2 2.9, xmlsec
+1.2); it was used to iterate on the build script during development but has not
+been re-validated with the final scripts. The package described here was produced
+by the WSL2 Ubuntu 26.04 build.
+
+## Measured variant behaviour on the tdf#174827 attachment
+
+`scripts/run-variant.sh` converts `samples/MINIMAL_hang.docx` (original tdf#174827
+attachment, sha256 `c3a4a542f60259e2e7be3d1754d341fd06461db7f73ed6021901a3b30d4f64f3`)
+headless to PDF with a fresh profile per run and a 120 s bounded timeout
+(WSL2 Ubuntu 26.04, 2026-12-17):
+
+| Variant | Changes | Result | Elapsed | PDF |
+|---|---|---|---|---|
+| S0 | original 7ed9625 (A + B) | timeout (hang) | 122.4 s | none |
+| S1 | revert A | converted | 1.9 s | 64,311 B, 4 pages A4 |
+| S2 | revert B | timeout (hang) | 122.3 s | none |
+| S3 | revert A + B | converted | 1.3 s | 64,311 B, 4 pages A4 |
+
+Only reverting Change A (`sw/source/core/text/txtfly.cxx`) removes the hang;
+reverting Change B alone does not. The S1 and S3 PDFs have identical text
+(`pdftotext`) and differ only in metadata (creation time).

@@ -267,13 +267,47 @@ for v in $VARIANTS; do
     # GCC >= 11 makes SAL_STREAM's dynamic_cast to ostringstream& invalid
     # (temporary ostringstream << returns rvalue ref); use the plain .str().
     python3 "$TOOLS_DIR/build/patch-sal-stream.py" "$SRC_DIR"
+    # libxml2 >= 2.12 rejects a trailing NUL after the root element
+    # ("Extra content at the end of the document"). The unoxml domtest feeds
+    # SAL_N_ELEMENTS(x) bytes to the XML stream, which includes the C-string
+    # NUL terminator, so the valid/warning test files fail. Upstream fix:
+    # cbb17a548b5c ("std::size/SAL_N_ELEMENTS also counts the null terminator").
+    python3 "$TOOLS_DIR/build/patch-domtest-nul.py" "$SRC_DIR"
+    # libxml2 >= 2.13 HTML parser no longer strips namespace prefixes, so the
+    # sw_htmlexport testReqIfTable XPath (unprefixed) matches 0 nodes. Parse
+    # the ReqIF fragment as XML with the reqif-xhtml namespace, like the other
+    # ReqIF tests (matches upstream master's refactored testReqIfTable).
+    python3 "$TOOLS_DIR/build/patch-sw-htmlexport-reqif.py" "$SRC_DIR"
+    # System NSS >= 3.x rejects an untrusted self-signed ECDSA signing cert
+    # during xmlSecKeysMngrGetKey (SEC_ERROR_UNTRUSTED_ISSUER), so ECDSA
+    # signature generation fails. Set XMLSEC_KEYINFO_FLAGS_X509DATA_DONT_VERIFY_CERTS
+    # in the sign path (the verify path already does); matches upstream master.
+    python3 "$TOOLS_DIR/build/patch-xmlsignature-dontverify.py" "$SRC_DIR"
+
+    # The variant commits differ only in the two production source files, but
+    # `git checkout --detach` between variants does not reliably make `make`
+    # rebuild the changed objects (the source mtime set by checkout can be
+    # older than a previously built object, so make skips it and the build
+    # silently keeps the previous variant's code — e.g. S0 build using S1's
+    # txtfly.o). Force-remove the variant objects and their libraries so make
+    # rebuilds them for the checked-out variant. This is what makes the four
+    # variants actually differ in the produced binaries.
+    rm -f "$OBJ_SW" "$OBJ_WF" "$LIB_SW" "$LIB_WF"
 
     # record pre-build signatures for the incremental-rebuild evidence
     pre_sw="$(file_sig "$OBJ_SW")"; pre_wf="$(file_sig "$OBJ_WF")"
     pre_libsw="$(file_sig "$LIB_SW")"; pre_libwf="$(file_sig "$LIB_WF")"
 
     log "make -j$JOBS ($v)"
-    if ! make -j"$JOBS" > "$OUT_DIR/logs/${v}-build.log" 2>&1; then
+    # gb_SUPPRESS_TESTS=1: build the product binaries only, skipping the unit
+    # test run. The S1/S3 variants revert Change A (tdf#122878 footer wrap),
+    # so CppunitTest_sw_layoutwriter::testTdf122878 is EXPECTED to fail for
+    # them (32 paragraphs instead of the fixed 30). That test gate would abort
+    # the make before the product snapshot, so we build the product with tests
+    # suppressed for all variants and validate the variant-specific tests
+    # separately after the snapshot (S0/S2: testTdf122878 passes; S1/S3: it
+    # fails, proving the revert took effect).
+    if ! make gb_SUPPRESS_TESTS=1 -j"$JOBS" > "$OUT_DIR/logs/${v}-build.log" 2>&1; then
         echo "build failed for variant $v; tail of log:" >&2
         tail -n 100 "$OUT_DIR/logs/${v}-build.log" >&2
         exit 1

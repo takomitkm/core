@@ -54,6 +54,11 @@ new = (
     "#endif\n"
 )
 if old not in s:
+    # Already applied: both the _LIBCPP and the non-_LIBCPP branch use the
+    # plain form (the dynamic_cast form is gone). Detect that as no-op success.
+    if "#define SAL_STREAM(stream) \\\n    (::std::ostringstream() << stream).str()\n#endif" in s:
+        print("already patched:", p)
+        sys.exit(0)
     print("SAL_STREAM body not found:", p, file=sys.stderr)
     sys.exit(3)
 
