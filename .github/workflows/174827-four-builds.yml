@@ -1,0 +1,128 @@
+name: tdf#174827 four-variant build (fork only)
+
+# Builds the four source variants S0..S3 of the tdf#122878 commit 7ed9625
+# (Change A = sw/source/core/text/txtfly.cxx,
+#  Change B = writerfilter/source/dmapper/DomainMapperTableHandler.cxx),
+# snapshots each installed runtime, builds the common+overlay package
+# lo-tdf174827-four-variants.tar.zst and uploads it as a workflow artifact.
+#
+# Nothing is pushed back to the repository, no PR is opened and nothing is
+# submitted to Bugzilla.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/174827-four-builds
+
+permissions:
+  contents: read
+
+jobs:
+  four-variants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      BASE_COMMIT: 7ed962571df02d1d7b286e7af534fadd717a8003
+      PARENT_COMMIT: 66f633086e2cf0c814df04627bff810d08e73329
+    steps:
+      - name: Checkout experiment branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # branch tip + its parent 7ed9625
+
+      - name: Fetch parent commit 66f6330
+        run: git fetch --depth=1 origin "$PARENT_COMMIT"
+
+      - name: Install build dependencies (Ubuntu 24.04)
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update
+          sudo apt-get build-dep -y libreoffice
+          sudo apt-get install -y ccache gperf flex bison pkg-config libxml2-utils zstd
+
+      - name: Prepare ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: lo-62-174827-four-builds
+          max-size: 4G
+
+      - name: Build S0..S3
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"
+          cp -a experiments/174827-four-builds/build "$RUNNER_TEMP/tools/build"
+          cp -a experiments/174827-four-builds/patches "$RUNNER_TEMP/tools/patches"
+          cp -a experiments/174827-four-builds/scripts "$RUNNER_TEMP/tools/scripts"
+          cp -a experiments/174827-four-builds/samples "$RUNNER_TEMP/tools/samples"
+          cp experiments/174827-four-builds/README.md "$RUNNER_TEMP/tools/README.md"
+          echo "OUT_DIR=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+          export SRC_DIR="$GITHUB_WORKSPACE"
+          export TOOLS_DIR="$RUNNER_TEMP/tools"
+          export OUT_DIR="$RUNNER_TEMP/out"
+          export JOBS="$(nproc)"
+          export CC="ccache gcc-13"
+          export CXX="ccache g++-13"
+          gcc-13 --version | head -1
+          g++-13 --version | head -1
+          ccache --version | head -1
+          bash "$TOOLS_DIR/build/build-variants.sh"
+
+      - name: Manifests, package, archive
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/tools"
+          O="$RUNNER_TEMP/out"
+          python3 "$T/build/lo_variants_pack.py" manifests \
+            --runtimes "$O/runtime" --meta "$O/meta" --manifests "$O/manifests" \
+            --base-commit "$BASE_COMMIT" --parent-commit "$PARENT_COMMIT"
+          python3 "$T/build/lo_variants_pack.py" package \
+            --runtimes "$O/runtime" --manifests "$O/manifests" \
+            --dist "$O/dist/lo-tdf174827-four-variants" \
+            --scripts "$T/scripts" --readme "$T/README.md" \
+            --samples "$T/samples" --logs "$O/logs"
+          tar -I 'zstd -3 -T0' --sort=name --owner=0 --group=0 --numeric-owner \
+            -cf "$O/lo-tdf174827-four-variants.tar.zst" -C "$O/dist" lo-tdf174827-four-variants
+          (cd "$O" && sha256sum lo-tdf174827-four-variants.tar.zst > SHA256SUMS.txt)
+          # self check: extract the archive and verify it from the extracted tree
+          mkdir -p "$O/selfcheck"
+          tar -I zstd -xf "$O/lo-tdf174827-four-variants.tar.zst" -C "$O/selfcheck"
+          (cd "$O/selfcheck/lo-tdf174827-four-variants" && sha256sum -c --quiet SHA256SUMS.txt)
+          bash "$O/selfcheck/lo-tdf174827-four-variants/scripts/verify-variants.sh"
+          ls -l "$O"
+          cat "$O/SHA256SUMS.txt"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### tdf#174827 four variants"
+            echo
+            if [ -f "$RUNNER_TEMP/out/SHA256SUMS.txt" ]; then
+              echo '```'
+              cat "$RUNNER_TEMP/out/SHA256SUMS.txt"
+              echo '```'
+            fi
+            if [ -f "$RUNNER_TEMP/out/manifests/build-info.json" ]; then
+              echo '```json'
+              python3 - "$RUNNER_TEMP/out/manifests/build-info.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1], encoding="utf-8"))
+          for v, m in sorted(d["variants"].items()):
+              print(v, m.get("source_sha"), m.get("build_id"), "|", m.get("soffice_version_output"))
+          print("differing:", ", ".join(d.get("differing_files", [])))
+          PY
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lo-tdf174827-four-variants
+          retention-days: 30
+          path: |
+            ${{ env.OUT_DIR }}/lo-tdf174827-four-variants.tar.zst
+            ${{ env.OUT_DIR }}/SHA256SUMS.txt
+            ${{ env.OUT_DIR }}/manifests/**
+            ${{ env.OUT_DIR }}/meta/**
